@@ -1,0 +1,7 @@
+# Lokale Zustandsdateien / Geheimnisse nicht committen
+last_state.json
+arena_cookies.json
+*.cookies.json
+.env
+__pycache__/
+*.pyc
