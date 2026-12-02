@@ -23,6 +23,7 @@ import argparse
 import json
 import os
 import sys
+import time
 from pathlib import Path
 from urllib.parse import urlencode
 
@@ -59,25 +60,42 @@ def _ascii_header(s: str) -> str:
     return s.encode("latin-1", errors="replace").decode("latin-1")
 
 
+def _retry(fn, retries: int = 3, delay: float = 2.0):
+    """Einfache Retry-Logik fuer Netzwerkaufrufe."""
+    last_exc = None
+    for attempt in range(retries):
+        try:
+            return fn()
+        except (requests.RequestException, ConnectionError, TimeoutError) as exc:
+            last_exc = exc
+            if attempt < retries - 1:
+                time.sleep(delay * (attempt + 1))
+    raise last_exc  # type: ignore[misc]
+
+
 def send_ntfy(topic: str, title: str, message: str,
               priority: str = "default", click: str | None = None,
               tags: str | None = None) -> None:
-    headers = {
-        "Title": _ascii_header(title),
-        "Priority": priority,
-    }
-    if click:
-        headers["Click"] = click
-    if tags:
-        headers["Tags"] = tags
-    resp = requests.post(
-        f"https://ntfy.sh/{topic}",
-        data=message.encode("utf-8"),
-        headers=headers,
-        timeout=20,
-    )
-    resp.raise_for_status()
-    print(f"ntfy push sent: {title} - {message}")
+    def _do():
+        headers = {
+            "Title": _ascii_header(title),
+            "Priority": priority,
+        }
+        if click:
+            headers["Click"] = click
+        if tags:
+            headers["Tags"] = tags
+        resp = requests.post(
+            f"https://ntfy.sh/{topic}",
+            data=message.encode("utf-8"),
+            headers=headers,
+            timeout=20,
+        )
+        resp.raise_for_status()
+        return resp
+
+    _retry(_do)
+    print(f"ntfy push sent: {title} - {message[:80]}...")
 
 
 def parse_cookie_export(raw: str) -> list[dict]:
@@ -124,11 +142,13 @@ def make_session(cookies: list[dict]) -> requests.Session:
 
 
 def api_get(s: requests.Session, path: str) -> requests.Response:
-    r = s.get(f"{BASE}{path}", timeout=30)
-    ctype = r.headers.get("content-type", "")
-    if "text/html" in ctype or r.headers.get("cf-mitigated"):
-        raise Blocked(f"HTML/Challenge statt JSON fuer {path} (status {r.status_code}).")
-    return r
+    def _do():
+        r = s.get(f"{BASE}{path}", timeout=30)
+        ctype = r.headers.get("content-type", "")
+        if "text/html" in ctype or r.headers.get("cf-mitigated"):
+            raise Blocked(f"HTML/Challenge statt JSON fuer {path} (status {r.status_code}).")
+        return r
+    return _retry(_do)
 
 
 def check_auth(s: requests.Session) -> dict:
