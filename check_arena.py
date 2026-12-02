@@ -56,7 +56,7 @@ class Blocked(Exception):
 
 def _ascii_header(s: str) -> str:
     """HTTP-Header muessen Latin-1 sein. Ersetzt problematische Zeichen."""
-    return s.replace("–", "-").replace(—", "-").encode("latin-1", errors="replace").decode("latin-1")
+    return s.encode("latin-1", errors="replace").decode("latin-1")
 
 
 def send_ntfy(topic: str, title: str, message: str,
