@@ -1,8 +1,10 @@
 name: Arena.ai Status Monitor
 
+# Schedule is re-registered on every change to this file.
+# GitHub sometimes needs a commit before cron starts firing reliably.
 on:
   schedule:
-    - cron: "*/15 * * * *"
+    - cron: "*/15 * * * *"   # every 15 minutes
   workflow_dispatch:
     inputs:
       diagnose:
