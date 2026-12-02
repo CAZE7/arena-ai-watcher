@@ -37,13 +37,13 @@ UA = (
 )
 
 STATUS_LABELS = {
-    "active": "laeuft noch",
+    "active": "wartet auf deine Antwort",
     "pr_open": "PR offen - Review noetig",
     "pr_merged": "fertig - PR gemerged",
     "closed": "geschlossen",
     "error": "Fehler / abgebrochen",
 }
-NOTIFY_STATUSES = {"pr_open", "pr_merged", "closed", "error"}
+NOTIFY_STATUSES = {"active", "pr_open", "pr_merged", "closed", "error"}
 
 
 class AuthExpired(Exception):
