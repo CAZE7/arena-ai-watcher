@@ -18,13 +18,15 @@ GET https://arena.ai/api/history/unified?type=agentic&limit=50
 
 Die API liefert alle Agent-Sessions samt Status:
 
-| Status        | Bedeutung                  | Push? |
-| ------------- | -------------------------- | ----- |
-| `active`      | läuft noch                 | nein  |
-| `pr_open`     | PR offen – Review nötig    | ja    |
-| `pr_merged`   | fertig – PR gemerged       | ja    |
-| `closed`      | geschlossen                | ja    |
-| `error`       | Fehler / abgebrochen       | ja    |
+| Status        | Bedeutung                       | Push? |
+| ------------- | ------------------------------- | ----- |
+| `active`      | wartet auf deine Antwort        | ja    |
+| `pr_open`     | PR offen – Review nötig         | ja    |
+| `pr_merged`   | fertig – PR gemerged            | ja    |
+| `closed`      | geschlossen                     | ja    |
+| `error`       | Fehler / abgebrochen            | ja    |
+
+Du wirst nur benachrichtigt, wenn sich der Status einer Session **ändert**.
 
 ---
 
@@ -41,9 +43,6 @@ requirements.txt
 README.md
 .gitignore
 ```
-
-Der alte Unterordner `arena-ai-watcher-NEU` wurde entfernt, damit der Workflow nicht
-versehentlich alte Dateien benutzt.
 
 > Sicherheitshinweis: Dieses Repository ist öffentlich. GitHub-Secrets sind zwar
 > verschlüsselt, aber du solltest keine Cookies oder Tokens in den Code/Logs schreiben.
@@ -149,3 +148,4 @@ python check_arena.py
 - Cookies werden nicht dauerhaft gecacht. Läuft die Session abgelaufen, musst du neu
   exportieren.
 - Die Arena-API ist eine interne Schnittstelle und kann sich ändern.
+- Netzwerkaufrufe (Arena + ntfy) werden automatisch bis zu 3x wiederholt.
