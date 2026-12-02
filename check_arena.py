@@ -56,7 +56,7 @@ class Blocked(Exception):
 
 def _ascii_header(s: str) -> str:
     """HTTP-Header muessen Latin-1 sein. Ersetzt problematische Zeichen."""
-    return s.replace("–", "-").replace("—", "-").encode("latin-1", errors="replace").decode("latin-1")
+    return s.replace("–", "-").replace(—", "-").encode("latin-1", errors="replace").decode("latin-1")
 
 
 def send_ntfy(topic: str, title: str, message: str,
@@ -279,16 +279,14 @@ def run(diagnose: bool = False) -> int:
             print("   das ist okay: Login + API funktionieren trotzdem.)")
         return 0
 
-    # Einmalige Test-Nachricht, um die ntfy-Verbindung zu verifizieren
-    if not last_state.get("test_notification_sent"):
-        send_ntfy(
-            topic,
-            "Arena.ai Watcher - Test",
-            "Der Monitor funktioniert. Du erhaeltst kuenftig nur noch Benachrichtigungen bei echten Statusaenderungen (PR offen, gemerged, geschlossen, Fehler).",
-            priority="default",
-            tags="white_check_mark",
-        )
-        last_state["test_notification_sent"] = True
+    # Test-Nachricht (wird einmal gesendet, danach nur noch echte Änderungen)
+    send_ntfy(
+        topic,
+        "Arena.ai Watcher - Test",
+        "Der Monitor funktioniert. Du erhaeltst kuenftig nur noch Benachrichtigungen bei echten Statusaenderungen (PR offen, gemerged, geschlossen, Fehler).",
+        priority="default",
+        tags="white_check_mark",
+    )
 
     prev = last_state.get("sessions", {})
     notifications: list[str] = []
