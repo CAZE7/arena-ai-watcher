@@ -1,4 +1,4 @@
-"""Arena.ai Agent-Monitor — direkte JSON-API, OHNE Browser / OHNE CAPTCHA.
+"""Arena.ai Agent-Monitor - direkte JSON-API, OHNE Browser / OHNE CAPTCHA.
 
 Die alte Version hat einen headless-Browser (Playwright/Chromium) benutzt. Der wird
 von Cloudflare Turnstile auf arena.ai als Bot erkannt -> "Verify you are human".
@@ -37,9 +37,9 @@ UA = (
 )
 
 STATUS_LABELS = {
-    "active": "läuft noch",
-    "pr_open": "PR offen – Review nötig",
-    "pr_merged": "fertig – PR gemerged",
+    "active": "laeuft noch",
+    "pr_open": "PR offen - Review noetig",
+    "pr_merged": "fertig - PR gemerged",
     "closed": "geschlossen",
     "error": "Fehler / abgebrochen",
 }
@@ -47,17 +47,25 @@ NOTIFY_STATUSES = {"pr_open", "pr_merged", "closed", "error"}
 
 
 class AuthExpired(Exception):
-    """Session/Cookies sind abgelaufen oder ungültig."""
+    """Session/Cookies sind abgelaufen oder ungueltig."""
 
 
 class Blocked(Exception):
     """Unerwartete HTML-/Cloudflare-Antwort statt JSON."""
 
 
+def _ascii_header(s: str) -> str:
+    """HTTP-Header muessen Latin-1 sein. Ersetzt problematische Zeichen."""
+    return s.replace("–", "-").replace("—", "-").encode("latin-1", errors="replace").decode("latin-1")
+
+
 def send_ntfy(topic: str, title: str, message: str,
               priority: str = "default", click: str | None = None,
               tags: str | None = None) -> None:
-    headers = {"Title": title, "Priority": priority}
+    headers = {
+        "Title": _ascii_header(title),
+        "Priority": priority,
+    }
     if click:
         headers["Click"] = click
     if tags:
@@ -69,7 +77,7 @@ def send_ntfy(topic: str, title: str, message: str,
         timeout=20,
     )
     resp.raise_for_status()
-    print(f"ntfy push sent: {title} — {message}")
+    print(f"ntfy push sent: {title} - {message}")
 
 
 def parse_cookie_export(raw: str) -> list[dict]:
@@ -119,7 +127,7 @@ def api_get(s: requests.Session, path: str) -> requests.Response:
     r = s.get(f"{BASE}{path}", timeout=30)
     ctype = r.headers.get("content-type", "")
     if "text/html" in ctype or r.headers.get("cf-mitigated"):
-        raise Blocked(f"HTML/Challenge statt JSON für {path} (status {r.status_code}).")
+        raise Blocked(f"HTML/Challenge statt JSON fuer {path} (status {r.status_code}).")
     return r
 
 
@@ -210,8 +218,8 @@ def run(diagnose: bool = False) -> int:
     if not topic and not diagnose:
         print(
             "ERROR: NTFY_TOPIC fehlt. Lege das Repository-Secret NTFY_TOPIC an "
-            "(Settings → Secrets and variables → Actions). Für einen reinen "
-            "Diagnose-Lauf wird NTFY_TOPIC nicht benötigt.",
+            "(Settings -> Secrets and variables -> Actions). Fuer einen reinen "
+            "Diagnose-Lauf wird NTFY_TOPIC nicht benoetigt.",
             file=sys.stderr,
         )
         return 1
@@ -219,7 +227,7 @@ def run(diagnose: bool = False) -> int:
     try:
         cookies = parse_cookie_export(raw_secret)
     except Exception as exc:  # noqa: BLE001
-        print(f"ERROR: Cookie-Export ungültig: {exc}", file=sys.stderr)
+        print(f"ERROR: Cookie-Export ungueltig: {exc}", file=sys.stderr)
         return 1
 
     s = make_session(cookies)
@@ -231,8 +239,8 @@ def run(diagnose: bool = False) -> int:
     except AuthExpired as exc:
         print(f"AUTH EXPIRED: {exc}")
         if diagnose:
-            print("\n❌ NICHT EINGELOGGT — Cookies abgelaufen oder falsch.")
-            print("   Lösung: Auf https://arena.ai/ neu einloggen, Cookies neu")
+            print("\nNICHT EINGELOGGT - Cookies abgelaufen oder falsch.")
+            print("   Loesung: Auf https://arena.ai/ neu einloggen, Cookies neu")
             print("   exportieren und ARENA_STORAGE_STATE aktualisieren.")
             return 2
         notify_once(
@@ -246,12 +254,12 @@ def run(diagnose: bool = False) -> int:
     except Blocked as exc:
         print(f"BLOCKED: {exc}")
         if diagnose:
-            print("\n❌ BLOCKIERT — HTML-/Cloudflare-Antwort statt JSON.")
+            print("\nBLOCKIERT - HTML-/Cloudflare-Antwort statt JSON.")
             return 3
         notify_once(
             topic, last_state, "blocked",
-            "Arena.ai: Prüfung blockiert",
-            "Unerwartete HTML-/Cloudflare-Antwort. Bitte später erneut versuchen.",
+            "Arena.ai: Pruefung blockiert",
+            "Unerwartete HTML-/Cloudflare-Antwort. Bitte spaeter erneut versuchen.",
             priority="high", tags="warning",
         )
         return 0
@@ -261,13 +269,13 @@ def run(diagnose: bool = False) -> int:
 
     if diagnose:
         u = user.get("user") or {}
-        print("\n✅ FUNKTIONIERT — API ohne CAPTCHA erreichbar und Login gültig.")
+        print("\nFUNKTIONIERT - API ohne CAPTCHA erreichbar und Login gueltig.")
         print("EINGELOGGT ALS:", u.get("email") or u.get("id") or "unbekannt")
         print(f"{len(sessions)} Agent-Sessions gefunden:")
         for sid, info in sessions.items():
             print(f"  - {info['title'][:50]:50s} {str(info['status']):10s} {BASE}/agent/{sid}")
         if not sessions:
-            print("  (noch keine Agent-Sessions unter arena.ai/agent gestartet —")
+            print("  (noch keine Agent-Sessions unter arena.ai/agent gestartet -")
             print("   das ist okay: Login + API funktionieren trotzdem.)")
         return 0
 
@@ -275,8 +283,8 @@ def run(diagnose: bool = False) -> int:
     if not last_state.get("test_notification_sent"):
         send_ntfy(
             topic,
-            "Arena.ai Watcher – Test",
-            "Der Monitor funktioniert. Du erhältst künftig nur noch Benachrichtigungen bei echten Statusänderungen (PR offen, gemerged, geschlossen, Fehler).",
+            "Arena.ai Watcher - Test",
+            "Der Monitor funktioniert. Du erhaeltst kuenftig nur noch Benachrichtigungen bei echten Statusaenderungen (PR offen, gemerged, geschlossen, Fehler).",
             priority="default",
             tags="white_check_mark",
         )
@@ -291,7 +299,7 @@ def run(diagnose: bool = False) -> int:
         status = info["status"]
         if status in NOTIFY_STATUSES and prev.get(sid) != status:
             label = STATUS_LABELS.get(status, str(status))
-            line = f"• {info['title'][:60]}: {label}"
+            line = f"- {info['title'][:60]}: {label}"
             if status in {"pr_open", "pr_merged"}:
                 pr = fetch_pr_url(s, sid)
                 if pr:
@@ -313,7 +321,7 @@ def run(diagnose: bool = False) -> int:
             tags="rotating_light" if has_error else "white_check_mark",
         )
     else:
-        print("Keine neuen Statusänderungen.")
+        print("Keine neuen Statusaenderungen.")
 
     save_last_state({
         "global_status": "ok",
@@ -326,7 +334,7 @@ def run(diagnose: bool = False) -> int:
 def main() -> int:
     parser = argparse.ArgumentParser(description="Arena.ai Agent-Monitor (API, ohne Browser)")
     parser.add_argument("--diagnose", action="store_true",
-                        help="Nur prüfen: Login + Sessions anzeigen, keine Push-Nachricht.")
+                        help="Nur pruefen: Login + Sessions anzeigen, keine Push-Nachricht.")
     args = parser.parse_args()
     return run(diagnose=args.diagnose)
 
