@@ -279,15 +279,6 @@ def run(diagnose: bool = False) -> int:
             print("   das ist okay: Login + API funktionieren trotzdem.)")
         return 0
 
-    # Test-Nachricht (wird einmal gesendet, danach nur noch echte Änderungen)
-    send_ntfy(
-        topic,
-        "Arena.ai Watcher - Test",
-        "Der Monitor funktioniert. Du erhaeltst kuenftig nur noch Benachrichtigungen bei echten Statusaenderungen (PR offen, gemerged, geschlossen, Fehler).",
-        priority="default",
-        tags="white_check_mark",
-    )
-
     prev = last_state.get("sessions", {})
     notifications: list[str] = []
     first_click: str | None = None
@@ -323,7 +314,6 @@ def run(diagnose: bool = False) -> int:
 
     save_last_state({
         "global_status": "ok",
-        "test_notification_sent": True,
         "sessions": {sid: info["status"] for sid, info in sessions.items()},
     })
     return 0
