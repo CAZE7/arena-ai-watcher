@@ -1,0 +1,44 @@
+name: Arena.ai Status Monitor
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+jobs:
+  check-arena:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt
+          playwright install chromium
+
+      - name: Restore last known state
+        uses: actions/cache/restore@v4
+        with:
+          path: last_state.json
+          key: arena-state-${{ github.run_id }}
+          restore-keys: |
+            arena-state-
+
+      - name: Check Arena.ai and notify via ntfy
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          ARENA_STORAGE_STATE: ${{ secrets.ARENA_STORAGE_STATE }}
+        run: python check_arena.py
+
+      - name: Save state for next run
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: last_state.json
+          key: arena-state-${{ github.run_id }}
